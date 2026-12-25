@@ -1,0 +1,1 @@
+{"Venue A": {"max_title_chars": 140, "max_hashtags": 10, "links_in_body": true, "price_required": true}, "Venue B": {"max_title_chars": 60, "max_hashtags": 3, "links_in_body": false, "price_required": true}, "Venue C": {"max_title_chars": 30, "max_hashtags": 5, "links_in_body": true, "price_required": false}}

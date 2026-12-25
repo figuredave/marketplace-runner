@@ -1,0 +1,6 @@
+{"venue":"Venue A","date":"2026-01-05","verdict":"CLEAR","reasons":[],"item":"Hand-knitted wool scarf, deep red, 180 cm"}
+{"venue":"Venue B","date":"2026-01-07","verdict":"STOP","reasons":["4 hashtags - this venue caps at 3","a link rides in the body - this venue keeps links out of the body (move it to a comment)"],"item":"Hand-knitted wool scarf, deep red, 180 cm"}
+{"venue":"Venue C","date":"2026-01-09","verdict":"STOP","reasons":["title is 41 characters - this venue caps at 30"],"item":"Hand-knitted wool scarf, deep red, 180 cm"}
+{"venue":"Venue A","date":"2026-01-05","verdict":"CLEAR","reasons":[],"item":"Hand-knitted wool scarf, deep red, 180 cm"}
+{"venue":"Venue B","date":"2026-01-07","verdict":"STOP","reasons":["4 hashtags - this venue caps at 3","a link rides in the body - this venue keeps links out of the body (move it to a comment)"],"item":"Hand-knitted wool scarf, deep red, 180 cm"}
+{"venue":"Venue C","date":"2026-01-09","verdict":"STOP","reasons":["title is 41 characters - this venue caps at 30"],"item":"Hand-knitted wool scarf, deep red, 180 cm"}
