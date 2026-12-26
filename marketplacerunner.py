@@ -76,28 +76,110 @@ def not_run(reason):
     return 2
 
 
+def sheet_problem(item, venues):
+    """Name the first thing wrong with the run sheet, or None.
+    The sheet is user-supplied input: a bad value must read as a
+    named problem, never as a crash or a silently wrong plan."""
+    if not isinstance(item, dict) or not isinstance(venues, dict):
+        return "the item and the venues must each be a JSON object"
+    title = item.get("title")
+    if title is not None and not isinstance(title, str):
+        return "the item's title is not text"
+    hashtags = item.get("hashtags")
+    if hashtags is not None and not isinstance(hashtags, (int, float)):
+        return "the item's hashtags count %r is not a number" % (hashtags,)
+    for name, rules in venues.items():
+        if not isinstance(rules, dict):
+            return "venue %r has rules that are not an object" % name
+        cap = rules.get("max_title_chars")
+        if cap is not None and not isinstance(cap, (int, float)):
+            return ("venue %r has a max_title_chars of %r - caps are "
+                    "numbers" % (name, cap))
+        cap = rules.get("max_hashtags")
+        if cap is not None and not isinstance(cap, (int, float)):
+            return ("venue %r has a max_hashtags of %r - caps are "
+                    "numbers" % (name, cap))
+    return None
+
+
+def gap_problem(raw_gap):
+    """(gap_days, problem): the pace gap as a whole number of days,
+    or the reason it cannot be read as one."""
+    if isinstance(raw_gap, float) and not raw_gap.is_integer():
+        return None, ("pace_gap_days %r is not a whole number of days"
+                      % (raw_gap,))
+    try:
+        gap = int(raw_gap)
+    except (TypeError, ValueError):
+        return None, ("pace_gap_days %r is not a whole number of days"
+                      % (raw_gap,))
+    if gap < 0:
+        return None, ("pace_gap_days is negative - a run does not "
+                      "travel backwards in time")
+    return gap, None
+
+
+USAGE = ("usage: marketplacerunner.py ITEM.json VENUES.json "
+         "[--log RUNLOG.jsonl]")
+
+
+def take_log_path(args):
+    """Remove --log and its path from args and return the path - None
+    when the flag is absent; ValueError when it has no value."""
+    if "--log" not in args:
+        return None
+    i = args.index("--log")
+    if i + 1 >= len(args):
+        raise ValueError("--log needs a path")
+    path = args[i + 1]
+    del args[i:i + 2]
+    return path
+
+
+def record_run_log(log_path, records, title):
+    """Append the run's records to the log; return the error when the
+    log cannot be written, else None."""
+    try:
+        with open(log_path, "a") as f:
+            for rec in records:
+                rec["item"] = title
+                f.write(json.dumps(rec, separators=(",", ":")) + "\n")
+    except OSError as exc:
+        return exc
+    return None
+
+
 def main(argv):
     args = list(argv[1:])
-    log_path = None
-    if "--log" in args:
-        i = args.index("--log")
-        log_path = args[i + 1]
-        del args[i:i + 2]
+    try:
+        log_path = take_log_path(args)
+    except ValueError as exc:
+        print(exc)
+        print(USAGE)
+        return 2
     if len(args) != 2:
-        print("usage: marketplacerunner.py ITEM.json VENUES.json "
-              "[--log RUNLOG.jsonl]")
+        print(USAGE)
         return 2
     try:
         item = json.load(open(args[0]))
         venues = json.load(open(args[1]))
     except Exception as exc:
         return not_run("could not read the run sheet (%s)" % exc)
+    problem = sheet_problem(item, venues)
+    if problem:
+        return not_run(problem)
     if not venues or not item.get("title"):
         return not_run("no venues on the sheet, or the item has no title")
-    gap = int(item.get("pace_gap_days", 1))
+    gap, problem = gap_problem(item.get("pace_gap_days", 1))
+    if problem:
+        return not_run(problem)
     print("MARKETPLACE RUNNER - one product, every venue's rules")
     print("item: %s" % item["title"])
-    rows = plan(item, venues, gap)
+    try:
+        rows = plan(item, venues, gap)
+    except (TypeError, ValueError):
+        return not_run("the item's start_date %r is not a YYYY-MM-DD "
+                       "date" % (item.get("start_date"),))
     stops = 0
     records = []
     for name, day, reasons in rows:
@@ -113,10 +195,11 @@ def main(argv):
             "verdict": "STOP" if reasons else "CLEAR",
             "reasons": reasons})
     if log_path:
-        with open(log_path, "a") as f:
-            for rec in records:
-                rec["item"] = item["title"]
-                f.write(json.dumps(rec, separators=(",", ":")) + "\n")
+        log_error = record_run_log(log_path, records, item["title"])
+        if log_error is not None:
+            print("could not record the run sheet to %s (%s)"
+                  % (log_path, log_error))
+            return 2
         print("run sheet recorded to %s (planning record only - "
               "nothing was posted)" % log_path)
     if stops:
