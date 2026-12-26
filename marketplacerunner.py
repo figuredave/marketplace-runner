@@ -46,22 +46,34 @@ def plan(item, venues, gap_days):
     for name, rules in venues.items():
         reasons = []
         title = item.get("title", "")
-        cap = rules.get("max_title_chars")
-        if cap is not None and len(title) > cap:
-            reasons.append("title is %d characters - this venue caps at %d"
-                           % (len(title), cap))
-        cap = rules.get("max_hashtags")
-        if cap is not None and item.get("hashtags", 0) > cap:
-            reasons.append("%d hashtags - this venue caps at %d"
-                           % (item["hashtags"], cap))
+        title_cap = rules.get("max_title_chars")
+        if title_cap is not None and len(title) > title_cap:
+            reasons.append(
+                "title is %d characters - this venue caps at %d"
+                % (len(title), title_cap))
+        hashtag_cap = rules.get("max_hashtags")
+        if hashtag_cap is not None and item.get("hashtags", 0) > hashtag_cap:
+            reasons.append(
+                "%d hashtags - this venue caps at %d"
+                % (item["hashtags"], hashtag_cap))
         if item.get("has_link_in_body") and rules.get("links_in_body") is False:
-            reasons.append("a link rides in the body - this venue keeps "
-                           "links out of the body (move it to a comment)")
+            reasons.append(
+                "a link rides in the body - this venue keeps links "
+                "out of the body (move it to a comment)")
         if rules.get("price_required") and not item.get("price"):
             reasons.append("this venue requires a price and the item has none")
         rows.append((name, day.isoformat(), reasons))
         day += timedelta(days=gap_days)
     return rows
+
+
+def not_run(reason):
+    """The NOT-RUN report: header, the reason, the RESULT line.
+    Returns the NOT-RUN exit code."""
+    print("MARKETPLACE RUNNER - one product, every venue's rules")
+    print("NOT-RUN: %s" % reason)
+    print("RESULT: NOT-RUN - a checker measuring nothing proves nothing")
+    return 2
 
 
 def main(argv):
@@ -79,15 +91,9 @@ def main(argv):
         item = json.load(open(args[0]))
         venues = json.load(open(args[1]))
     except Exception as exc:
-        print("MARKETPLACE RUNNER - one product, every venue's rules")
-        print("NOT-RUN: could not read the run sheet (%s)" % exc)
-        print("RESULT: NOT-RUN - a checker measuring nothing proves nothing")
-        return 2
+        return not_run("could not read the run sheet (%s)" % exc)
     if not venues or not item.get("title"):
-        print("MARKETPLACE RUNNER - one product, every venue's rules")
-        print("NOT-RUN: no venues on the sheet, or the item has no title")
-        print("RESULT: NOT-RUN - a checker measuring nothing proves nothing")
-        return 2
+        return not_run("no venues on the sheet, or the item has no title")
     gap = int(item.get("pace_gap_days", 1))
     print("MARKETPLACE RUNNER - one product, every venue's rules")
     print("item: %s" % item["title"])
@@ -98,14 +104,14 @@ def main(argv):
         if reasons:
             stops += 1
             print("%-14s %s  STOP" % (name, day))
-            for r in reasons:
-                print("%-14s %s   - %s" % ("", "", r))
-            records.append({"venue": name, "date": day, "verdict": "STOP",
-                            "reasons": reasons})
+            for reason in reasons:
+                print("%-14s %s   - %s" % ("", "", reason))
         else:
             print("%-14s %s  CLEAR" % (name, day))
-            records.append({"venue": name, "date": day, "verdict": "CLEAR",
-                            "reasons": []})
+        records.append({
+            "venue": name, "date": day,
+            "verdict": "STOP" if reasons else "CLEAR",
+            "reasons": reasons})
     if log_path:
         with open(log_path, "a") as f:
             for rec in records:
