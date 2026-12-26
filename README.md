@@ -1,5 +1,7 @@
 # MARKETPLACE RUNNER — one product, every venue, each venue's rules
 
+*Technical name: Multi-channel listing syndication with per-marketplace compliance rules.*
+
 ![Marketplace Runner](marketplace-runner.png)
 
 
